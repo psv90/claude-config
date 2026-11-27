@@ -8,6 +8,6 @@ export type Usage = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'cache-bar': { lastReplyAt: number | null; usage: Usage | null }
+    'cache-bar': { lastReplyAt: number | null; usage: Usage | null; working: boolean }
   }
 }

@@ -7,8 +7,11 @@ export type Ignored = { text: string; misses: number; lastAt: number; project?: 
 
 /** Co się stało z propozycją; brak = jeszcze nic (przyciski wciąż na ekranie). */
 export type Fate = 'wybrana' | 'pominieta' | 'zablokowana' | 'pozniej'
-/** Jedna pokazana trójka propozycji: kiedy, w którym projekcie i los każdej z nich. */
-export type Round = { at: number; project: string; items: { text: string; fate?: Fate }[] }
+/**
+ * Jedna pokazana trójka propozycji: kiedy, w którym projekcie, w której rozmowie (id sesji; brak = runda sprzed
+ * 0.16.0) i los każdej z nich.
+ */
+export type Round = { at: number; project: string; session?: string; items: { text: string; fate?: Fate }[] }
 
 declare module 'claude-code' {
   interface PluginState {

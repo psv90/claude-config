@@ -150,7 +150,8 @@ async function findFile($: EngineInterface, bases: string[], target: string): Pr
 }
 
 // Log diagnostyczny: co mod dostał na koniec tury i co z tego znalazł. Najnowsze na dole, najwyżej DIAG_MAX wpisów.
-export const DIAG_PATH = 'E:\\Clode code\\VideoLiblary\\Projekty\\Mody Claude\\plugins\\otworz-plik\\diag.log'
+// Plik leży w folderze moda, więc działa na każdym komputerze.
+const diagPath = ($: EngineInterface) => `${$.plugin.root}/diag.log`
 const DIAG_MAX = 60
 
 export function diagEntry(time: string, e: { agentId?: string; isAborted: boolean; answer?: string }, trace: string[]): string {
@@ -169,8 +170,8 @@ export function appendDiag(old: string, entry: string, max = DIAG_MAX): string {
 }
 
 async function writeDiag($: EngineInterface, entry: string) {
-  const old = await $.fs.read(DIAG_PATH).catch(() => '')
-  await $.fs.write(DIAG_PATH, appendDiag(old, entry)).catch(() => undefined)
+  const old = await $.fs.read(diagPath($)).catch(() => '')
+  await $.fs.write(diagPath($), appendDiag(old, entry)).catch(() => undefined)
 }
 
 // Log rysowania paska: wpis tylko przy zmianie tego, co pasek dostał (inaczej każde odświeżenie dopisywałoby wiersz).

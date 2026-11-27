@@ -1,0 +1,12 @@
+{
+  "name": "wszystkie",
+  "version": "0.1.0",
+  "description": "Instaluje cały zestaw: świąteczny wygląd, prawy panel, przyciski otwierania plików i krótkie odpowiedzi z rozwijaniem.",
+  "dependencies": [
+    "swieta",
+    "pasek-boczny",
+    "otworz-plik",
+    "stretch-zasady",
+    "cc-stretch"
+  ]
+}

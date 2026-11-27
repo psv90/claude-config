@@ -1,7 +1,7 @@
 {
   "name": "cache-bar",
-  "version": "0.3.5",
-  "description": "Kolorowa linia nad promptem: cache promptu, kontekst i limity planu, przycisk handoff powyżej 50% kontekstu.",
+  "version": "0.4.0",
+  "description": "Panel w pasku bocznym: cache promptu, kontekst i limity planu, przycisk handoff powyżej 50% kontekstu.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "cacheTtl": {

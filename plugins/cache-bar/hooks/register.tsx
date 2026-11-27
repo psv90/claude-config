@@ -5,15 +5,12 @@ import type { Limit, Usage } from '../types'
 
 const lastReplyAt = atom({ plugin: 'cache-bar', key: 'lastReplyAt' } as const, null)
 const usage = atom({ plugin: 'cache-bar', key: 'usage' } as const, null)
+const working = atom({ plugin: 'cache-bar', key: 'working' } as const, false)
 
+// Panel w prawym pasku bocznym (wcześniej pasek nad polem wpisywania).
+const PANE = 'cache-bar'
+const TITLE = 'Cache i limity'
 const HANDOFF_FROM = 50
-const CTX_SCOPE = 'cache-bar-ctx'
-// Kolumny wspólne z progres-bar: „cache ● 59:50” i etykieta przed segmentami.
-const LEAD_COLS = 13
-// Prawa kolumna wspólna z pamięcią projektu, later, progres-barem i agentami.
-const RIGHT_COLS = 16
-// Zapas (kolumny) za ostatnim licznikiem na desktopie.
-const SLACK_COLS = 6
 const LABEL_COLS = 4
 // Pięć segmentów po 20%: pełny ▰ w kolorze progu, połówka ▰ w tym samym kolorze
 // przygaszona (co 10%), pusty ▰ szary i przygaszony (obrys ▱ świecił na biało).
@@ -146,15 +143,29 @@ export const register: Register = (on, options) => {
     const result = await next(e)
     const current = await $.session.usage()
     await update($, usage, () => toUsage(current.context, current.rateLimits))
+    await $.command.register({ name: 'cache-bar', description: 'Panel cache i limitów w pasku bocznym' })
+    void $.ui.open({ id: PANE, title: TITLE })
     // Odliczanie cache: przerysowanie co sekundę.
     $.clock.every(1000, () => $.ui.invalidate('ui.render'))
     return result
+  })
+
+  on('command.run', { command: 'cache-bar' }, async $ => {
+    const { isPlaced } = await $.ui.open({ id: PANE, title: TITLE })
+    return { text: isPlaced ? 'Otworzyłem panel cache i limitów.' : 'Za mało miejsca na panel: poszerz okno.' }
+  })
+
+  // Panel nie dostaje isWorking jak pasek nad polem, więc pracę śledzi sam: od wysłania wiadomości do końca tury.
+  on('prompt.submit', async ($, e, next) => {
+    if (!e.text.startsWith('/')) await update($, working, () => true).catch(() => undefined)
+    return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
     if (e.agentId) return next(e)
     const now = await $.clock.now()
     await update($, lastReplyAt, () => now)
+    await update($, working, () => false)
     return next(e)
   })
 
@@ -174,20 +185,19 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
-
-    const { Box, Button, Text, Svg } = $.ui.resolve(e)
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const kit = $.ui.resolve(e)
+    const { Box, Button, Text } = kit
+    // Svg nie jest dostępny w panelu na każdej powierzchni; bez niego zostają kropka i segmenty.
+    const Svg = 'Svg' in kit ? kit.Svg : null
     const now = await $.clock.now()
+    const isWorking = await read($, working)
     const repliedAt = await read($, lastReplyAt)
     const current = await read($, usage)
     const leftRatio = repliedAt === null ? null : (repliedAt + ttlMs - now) / ttlMs
-    const heat = heatOf(e.props.isWorking, leftRatio)
-    // Desktop: termometr zamiast kropki (stała szerokość, więc nic się nie przesuwa).
-    const thermo =
-      e.surface === 'desktop' ? (
-        <Svg source={thermoSvg(heat, leftRatio ?? 0, Math.floor(now / 1000))} alt={`cache: ${heat}`} width={20} height={23} />
-      ) : null
+    const heat = heatOf(isWorking, leftRatio)
+    const isDesktop = e.surface === 'desktop' && Svg !== null
+    const frame = Math.floor(now / 1000)
 
     // Segmenty: pełne w kolorze, połówka w tym samym kolorze przygaszona, puste wyciszone.
     const segments = (percent: number | null, color: string) => {
@@ -207,7 +217,7 @@ export const register: Register = (on, options) => {
     // Cache: znak (kropka w terminalu, termometr na desktopie) niesie kolor, czas zostaje zwykłym tekstem.
     let mark = <Text dimColor>○</Text>
     let label = <Text dimColor> --:--</Text>
-    if (e.props.isWorking) {
+    if (isWorking) {
       mark = <Text color="success">●</Text>
       label = <Text dimColor> teraz</Text>
     } else if (repliedAt !== null) {
@@ -217,105 +227,61 @@ export const register: Register = (on, options) => {
       label = (
         <Text bold={left > 0} dimColor={!(left > 0)}>
           {' '}
-          {left > 0 ? clockText(left).padStart(5) : 'zimny'}
+          {left > 0 ? clockText(left) : 'zimny'}
         </Text>
       )
     }
-    const cache = (
-      <Box flexDirection="row" alignItems="center">
-        <Text dimColor>cache </Text>
-        {thermo ?? mark}
-        {label}
-      </Box>
-    )
 
     const ctx = current?.contextPercent ?? null
     const tokens = current?.contextTokens ?? null
     const window = current?.contextWindow ?? null
     const limits: Limit[] = current?.limits ?? []
-    const canHover = e.surface === 'desktop'
 
-    // Etykieta wyciszona w kolumnie o stałej szerokości, kolor tylko na segmentach, liczba zwykła.
-    // Te same szerokości (LEAD_COLS, LABEL_COLS) ma progres-bar, więc segmenty obu pasków stoją w jednej linii pionowej.
-    // Desktop: zegar ze wskazówką zamiast segmentów; terminal: segmenty.
-    const meter = (key: string, label: string, percent: number | null, tail = '') => (
-      <Box key={key} flexDirection="row" flexShrink={0} alignItems="center">
+    // Jeden licznik w wierszu: etykieta, zegar (desktop) albo segmenty (terminal), procent, dopisek.
+    const meter = (key: string, name: string, percent: number | null, tail = '') => (
+      <Box key={key} flexDirection="row" alignItems="center">
         <Box width={LABEL_COLS} flexShrink={0}>
-          <Text dimColor>{label}</Text>
+          <Text dimColor>{name}</Text>
         </Box>
-        {e.surface === 'desktop' ? (
-          <Svg source={gaugeSvg(percent, Math.floor(now / 1000))} alt={`${label} ${percent === null ? '--' : Math.round(percent)}%`} width={GAUGE_PX_W} height={GAUGE_PX_H} />
-        ) : null}
+        {isDesktop && Svg ? <Svg source={gaugeSvg(percent, frame)} alt={`${name} ${percent === null ? '--' : Math.round(percent)}%`} width={GAUGE_PX_W} height={GAUGE_PX_H} /> : null}
         <Text>
-          {e.surface === 'desktop' ? null : segments(percent, colorFor(percent ?? 0))}
-          {percent === null ? (
-            <Text dimColor>  --%</Text>
-          ) : (
-            <Text bold> {String(Math.round(percent)).padStart(3)}%</Text>
-          )}
+          {isDesktop ? null : segments(percent, colorFor(percent ?? 0))}
+          {percent === null ? <Text dimColor>  --%</Text> : <Text bold> {String(Math.round(percent)).padStart(3)}%</Text>}
           {tail ? <Text dimColor>{tail}</Text> : null}
         </Text>
       </Box>
     )
 
-    const separator = (key: string) => (
-      <Text key={key} color="#55544F">
-        │
-      </Text>
-    )
-
-    const below = await next(e).catch(() => null)
     return (
-      <Box flexDirection="column">
-        {below}
-        <Box flexDirection="row" gap={2} alignItems="center">
-          <Box width={LEAD_COLS} flexShrink={0}>
-            {cache}
-          </Box>
-          {/* Środek (liczniki) zajmuje resztę wiersza i w razie ciasnoty ucina się z prawej, zamiast
-              wypychać prawą kolumnę poza pasek. Między wskaźnikami wyciszone pionowe separatory. */}
-          <Box flexDirection="row" gap={2} alignItems="center" flexGrow={1} flexShrink={1} minWidth={0} height={1} overflow="hidden">
-            {separator('sep-cache')}
-            {/* Najechanie na ctx odsłania tokeny przy prawej krawędzi, w miejscu pustego odstępu: nic się nie przesuwa. */}
-            <Box key="ctx-meter" flexShrink={0} {...(canHover ? { hover: { scope: CTX_SCOPE } } : {})}>
-              {meter('ctx', 'ctx', ctx)}
-            </Box>
-            {limits.flatMap(limit => [
-              separator(`sep-${limit.kind}`),
-              meter(limit.kind, LIMIT_LABELS[limit.kind] ?? limit.kind, limit.percentUsed, resetText(limit.resetsAt, now)),
-            ])}
-            {/* Zapas za ostatnim licznikiem: desktop rysuje tekst i zegary szerzej, niż liczy kolumny,
-                więc bez niego koniec („2 d 19 h”) wypadał poza ucięty środek wiersza. */}
-            {e.surface === 'desktop' ? <Box key="slack" width={SLACK_COLS} flexShrink={0} /> : null}
-            <Box flexGrow={1} />
-            {canHover && tokens !== null && window !== null ? (
-              <Box key="ctx-tokens" display="none" hover={{ scope: CTX_SCOPE, display: 'flex' }}>
-                <Text>
-                  <Text bold>{kTokens(tokens)}</Text>
-                  <Text dimColor> / {kTokens(window)}</Text>
-                </Text>
-              </Box>
-            ) : null}
-          </Box>
-          {/* Wspólna prawa kolumna pasków (16, dosunięta do prawej). */}
-          <Box width={RIGHT_COLS} flexShrink={0} justifyContent="flex-end">
-          {ctx !== null && ctx >= HANDOFF_FROM ? (
-            <Button
-              key="handoff"
-              label="handoff"
-              hotkey="h"
-              plain
-              dimColor
-              // Prompt z pluginu nie jest rozwijany w slash-komendę, więc komenda idzie przez $.command.run.
-              onPress={() =>
-                void $.command
-                  .run({ command: 'session-handoff:handoff' })
-                  .catch(err => $.ui.toast(`handoff: ${err instanceof Error ? err.message : String(err)}`))
-              }
-            />
-          ) : null}
-          </Box>
+      <Box flexDirection="column" paddingX={1} gap={1}>
+        <Box key="cache" flexDirection="row" alignItems="center">
+          <Text dimColor>cache </Text>
+          {isDesktop && Svg ? <Svg source={thermoSvg(heat, leftRatio ?? 0, frame)} alt={`cache: ${heat}`} width={20} height={23} /> : mark}
+          {label}
         </Box>
+        <Box flexDirection="column">
+          {meter('ctx', 'ctx', ctx)}
+          {tokens !== null && window !== null ? (
+            <Text key="ctx-tokens" dimColor>
+              {`${' '.repeat(LABEL_COLS)}${kTokens(tokens)} / ${kTokens(window)}`}
+            </Text>
+          ) : null}
+          {limits.map(limit => meter(limit.kind, LIMIT_LABELS[limit.kind] ?? limit.kind, limit.percentUsed, resetText(limit.resetsAt, now)))}
+        </Box>
+        {ctx !== null && ctx >= HANDOFF_FROM ? (
+          <Button
+            key="handoff"
+            label="handoff"
+            plain
+            dimColor
+            // Prompt z pluginu nie jest rozwijany w slash-komendę, więc komenda idzie przez $.command.run.
+            onPress={() =>
+              void $.command
+                .run({ command: 'session-handoff:handoff' })
+                .catch(err => $.ui.toast(`handoff: ${err instanceof Error ? err.message : String(err)}`))
+            }
+          />
+        ) : null}
       </Box>
     )
   })

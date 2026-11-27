@@ -1,6 +1,6 @@
 {
   "name": "otworz-plik",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Nad polem wpisywania: pliki z ostatniej odpowiedzi z przyciskami „Otwórz” (domyślny program Windows) i „Pokaż w folderze” (Eksplorator z zaznaczonym plikiem).",
   "types": "./types/index.d.ts"
 }

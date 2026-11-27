@@ -5,28 +5,10 @@
   },
   "plugins": [
     {
-      "name": "cache-bar",
-      "source": "./plugins/cache-bar",
-      "description": "Kolorowa linia nad promptem: cache promptu, kontekst i limity planu.",
-      "version": "0.1.8"
-    },
-    {
-      "name": "progres-bar",
-      "source": "./plugins/progres-bar",
-      "description": "Pasek ładowania nad promptem: procent, etap X z Y, krok w toku i szacowany czas do końca.",
-      "version": "0.4.7"
-    },
-    {
-      "name": "cache-tax",
-      "source": "./plugins/cache-tax",
-      "description": "Podtrzymuje ciepły cache w przerwach i raz zatrzymuje zimne wysłanie z jego kosztem.",
+      "name": "wszystkie",
+      "source": "./plugins/wszystkie",
+      "description": "Instaluje cały zestaw: świąteczny wygląd, prawy panel, przyciski otwierania plików i krótkie odpowiedzi z rozwijaniem.",
       "version": "0.1.0"
-    },
-    {
-      "name": "co-dalej",
-      "source": "./plugins/co-dalej",
-      "description": "Trzy pytania z propozycjami usprawnień pod zakończonym zadaniem, klawisze 1-3; × albo 2 pominięcia blokują propozycję w danym projekcie; panel z listą zablokowanych; brakujące dobiera do trzech.",
-      "version": "0.12.0"
     },
     {
       "name": "swieta",
@@ -44,13 +26,51 @@
       "name": "otworz-plik",
       "source": "./plugins/otworz-plik",
       "description": "Nad polem wpisywania: pliki z ostatniej odpowiedzi z przyciskami „Otwórz” (domyślny program Windows) i „Pokaż w folderze” (Eksplorator z zaznaczonym plikiem).",
-      "version": "0.8.2"
+      "version": "0.8.3"
     },
     {
       "name": "stretch-zasady",
       "source": "./plugins/stretch-zasady",
       "description": "Przekazuje Claude'owi zasady pisania cc-stretch przez prompt.submit, bo sekcje z prompt.compose nie docierają do modelu.",
       "version": "0.2.0"
+    },
+    {
+      "name": "cc-stretch",
+      "source": {
+        "source": "github",
+        "repo": "pro-vi/cc-stretch"
+      },
+      "description": "Mod autorstwa pro-vi (MIT): krótkie odpowiedzi, każdy fragment rozwija się po kliknięciu. Pobierany prosto z jego repozytorium."
+    },
+    {
+      "name": "cache-bar",
+      "source": "./plugins/cache-bar",
+      "description": "Panel w pasku bocznym: cache promptu, kontekst i limity planu, przycisk handoff powyżej 50% kontekstu.",
+      "version": "0.4.0"
+    },
+    {
+      "name": "cache-tax",
+      "source": "./plugins/cache-tax",
+      "description": "Podtrzymuje ciepły cache w przerwach i raz zatrzymuje zimne wysłanie, pokazując jego szacowany koszt.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "progres-bar",
+      "source": "./plugins/progres-bar",
+      "description": "Pasek ładowania nad promptem: procent, etap X z Y, krok w toku i szacowany czas do końca.",
+      "version": "0.5.0"
+    },
+    {
+      "name": "co-dalej",
+      "source": "./plugins/co-dalej",
+      "description": "Po zakończonym zadaniu Claude dopisuje trzy pytania z propozycjami usprawnień; klawisze 1-3 wysyłają wybrane.",
+      "version": "0.19.0"
+    },
+    {
+      "name": "later",
+      "source": "./plugins/later",
+      "description": "Notatnik promptów na później, osobny dla każdego projektu: /later",
+      "version": "0.15.1"
     }
   ]
 }

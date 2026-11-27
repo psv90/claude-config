@@ -22,6 +22,8 @@ const history = atom({ plugin: 'co-dalej', key: 'history' } as const, [] as Roun
 const view = atom({ plugin: 'co-dalej', key: 'view' } as const, 'historia' as 'historia' | 'zablokowane')
 
 // Historia propozycji: każda pokazana trójka z datą, projektem i losem każdej propozycji.
+// Model dobierający brakujące propozycje i „inne” (dawniej Haiku, za słabe pytania).
+const SUGGEST_MODEL = 'sonnet'
 const HISTORY_KEY = 'history'
 const HISTORY_MAX = 300
 
@@ -40,7 +42,20 @@ async function saveHistory($: EngineInterface, list: Round[]) {
 async function startRound($: EngineInterface, qs: string[]) {
   if (qs.length === 0) return
   const at = await $.clock.now()
-  await saveHistory($, [...(await historyList($)), { at, project: projectName(project), items: qs.map(text => ({ text })) }])
+  const session = (await sessionId($)) || undefined
+  await saveHistory($, [...(await historyList($)), { at, project: projectName(project), session, items: qs.map(text => ({ text })) }])
+}
+
+// Id rozmowy (nazwa pliku transkryptu) albo '', gdy silnik go nie poda.
+function sessionId($: EngineInterface): Promise<string> {
+  return $.session.id().catch(() => '')
+}
+
+// Propozycje, które zostały na przyciskach, gdy rozmowa się urwała (restart komputera, zamknięcie aplikacji):
+// z ostatniej rundy tej rozmowy te bez losu. Inne rozmowy w tym samym folderze mają swoje rundy.
+export function unsettledOf(list: Round[], session: string): string[] {
+  const last = [...list].reverse().find(r => r.session === session)
+  return last ? last.items.filter(i => !i.fate).map(i => i.text) : []
 }
 
 // Propozycje dobrane w tle dochodzą do ostatniej rundy.
@@ -239,7 +254,7 @@ async function saveIgnored($: EngineInterface, list: Ignored[]) {
 // zablokowanych (albo gdy model dał mniej) zostało mniej niż trzy.
 export function refillPrompt(answer: string, have: string[], avoid: string[], count: number): string {
   return [
-    `Poniżej koniec odpowiedzi asystenta po zakończonym zadaniu. Zaproponuj ${count} nowe, konkretne usprawnienia tego, co powstało.`,
+    `Poniżej koniec odpowiedzi asystenta. Zaproponuj ${count} nowe, konkretne następne kroki: usprawnienia tego, co powstało, albo działania wynikające z odpowiedzi.`,
     'Każda propozycja to jedno pytanie po polsku, na które wystarczy odpowiedzieć „tak”, najwyżej 90 znaków, bez długich myślników, bez ikonek i emoji.',
     have.length ? `Nie powtarzaj tych (już pokazane):\n${have.map(q => `- ${q}`).join('\n')}` : '',
     avoid.length ? `Nie proponuj tych ani niczego bardzo podobnego (użytkownik je odrzucił):\n${avoid.map(q => `- ${q}`).join('\n')}` : '',
@@ -269,7 +284,7 @@ async function refill($: EngineInterface, answer: string, have: string[], ignore
   const missing = 3 - have.length
   const avoid = blockedOf(ignored, project).map(i => i.text).slice(0, 20)
   try {
-    const r = await $.model.complete({ model: 'haiku', prompt: refillPrompt(answer, have, avoid, missing + 2) })
+    const r = await $.model.complete({ model: SUGGEST_MODEL, prompt: refillPrompt(answer, have, avoid, missing + 2) })
     if (!r.isAnswered || round !== generation) return
     const extra: string[] = []
     for (const q of parseList(r.text)) {
@@ -280,7 +295,8 @@ async function refill($: EngineInterface, answer: string, have: string[], ignore
     }
     if (extra.length && round === generation) {
       await update($, questions, l => [...l, ...extra].slice(0, 3))
-      await extendRound($, extra)
+      // Odpowiedź bez sekcji nie ma jeszcze rundy: dobrane zaczynają nową, inaczej dochodzą do ostatniej.
+      await (have.length ? extendRound($, extra) : startRound($, extra))
     }
   } catch {
     // Bez dobrania zostają te, które są.
@@ -303,7 +319,7 @@ async function another($: EngineInterface) {
   await update($, isRefreshing, () => true)
   try {
     const avoid = blockedOf(ignored, project).map(i => i.text).slice(0, 20)
-    const r = await $.model.complete({ model: 'haiku', prompt: refillPrompt(lastAnswer, shown, avoid, 5) })
+    const r = await $.model.complete({ model: SUGGEST_MODEL, prompt: refillPrompt(lastAnswer, shown, avoid, 5) })
     if (!r.isAnswered || round !== generation) return
     const fresh: string[] = []
     for (const q of parseList(r.text)) {
@@ -469,6 +485,12 @@ export const register: Register = on => {
     })
     const list = await ignoredList($)
     await update($, blocked, () => blockedOf(list, project))
+    // Po restarcie przyciski wracają: propozycje bez decyzji z ostatniej rundy tej rozmowy (bez zablokowanych).
+    const id = await sessionId($)
+    if (id && (await read($, questions)).length === 0) {
+      const restored = unsettledOf(await historyList($), id).filter(q => !isBlocked(list, q, project))
+      if (restored.length) await update($, questions, () => restored)
+    }
     // Klatki drogowskazu: dwa razy na sekundę, tylko gdy propozycje są na ekranie.
     $.clock.every(500, () => {
       void (async () => {
@@ -544,12 +566,13 @@ export const register: Register = on => {
       // Wycięte z zapisanej wiadomości mają pierwszeństwo: `e.answer` może już nie mieć sekcji.
       const parsed = cut.length ? cut : parseQuestions(e.answer)
       cut = []
-      if (parsed.length) lastAnswer = e.answer
+      lastAnswer = e.answer
       const found = parsed.filter(q => !isBlocked(ignored, q, project))
       await update($, questions, () => found)
       await startRound($, found)
-      // Zawsze trzy: brakujące dobiera w tle szybki model, nie opóźniając tury.
-      if (parsed.length > 0 && found.length < 3) void refill($, e.answer, found, ignored, round)
+      // Zawsze trzy, po każdej odpowiedzi: brakujące dobiera w tle szybki model, nie opóźniając tury.
+      // Gdy Claude zapomniał sekcji, model dobiera wszystkie trzy.
+      if (found.length < 3) void refill($, e.answer, found, ignored, round)
     }
     return next(e)
   })
