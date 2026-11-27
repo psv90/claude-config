@@ -1,12 +1,13 @@
 {
   "name": "wszystkie",
-  "version": "0.1.0",
-  "description": "Instaluje cały zestaw: świąteczny wygląd, prawy panel, przyciski otwierania plików i krótkie odpowiedzi z rozwijaniem.",
+  "version": "0.2.0",
+  "description": "Instaluje cały zestaw: świąteczny wygląd, prawy panel, przyciski otwierania plików, krótkie odpowiedzi z rozwijaniem i uniwersalne zasady w CLAUDE.md.",
   "dependencies": [
     "swieta",
     "pasek-boczny",
     "otworz-plik",
     "stretch-zasady",
-    "cc-stretch"
+    "cc-stretch",
+    "zasady"
   ]
 }

@@ -8,7 +8,7 @@
       "name": "wszystkie",
       "source": "./plugins/wszystkie",
       "description": "Instaluje cały zestaw: świąteczny wygląd, prawy panel, przyciski otwierania plików i krótkie odpowiedzi z rozwijaniem.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     {
       "name": "swieta",
@@ -33,6 +33,12 @@
       "source": "./plugins/stretch-zasady",
       "description": "Przekazuje Claude'owi zasady pisania cc-stretch przez prompt.submit, bo sekcje z prompt.compose nie docierają do modelu.",
       "version": "0.2.0"
+    },
+    {
+      "name": "zasady",
+      "source": "./plugins/zasady",
+      "description": "Wpisuje do Twojego globalnego CLAUDE.md uniwersalne zasady pracy (język polski, kod modułowy, rejestr błędów, zasady UI); reszta pliku zostaje.",
+      "version": "0.1.0"
     },
     {
       "name": "cc-stretch",
