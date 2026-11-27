@@ -38,7 +38,7 @@
       "name": "zasady",
       "source": "./plugins/zasady",
       "description": "Wpisuje do Twojego globalnego CLAUDE.md uniwersalne zasady pracy (język polski, kod modułowy, rejestr błędów, zasady UI); reszta pliku zostaje.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
       "name": "cc-stretch",

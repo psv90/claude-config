@@ -3,6 +3,15 @@
 - Też wszystko przy narzędziach: opisy poleceń, kroki listy zadań, zdania między narzędziami.
 - Po angielsku tylko kod, polecenia, nazwy plików i prompty do modeli AI.
 
+## Znacznik odpowiedzi
+- Końcowa odpowiedź (po ostatnim narzędziu) zaczyna się samą `🟢` w osobnej linii; na końcu żadnego znacznika.
+- Statusów między narzędziami nie oznaczam i piszę ich jak najmniej.
+
+## Ikonki: najwyżej 3 w jednej odpowiedzi
+- Ikonka oznacza rzecz, której nie wolno przeoczyć, a nie ozdobę. Znacznik `🟢` się nie liczy.
+- Liczą się wszystkie ikonki w odpowiedzi, także w nagłówkach i cytatach. Nigdy ikonka przy każdym punkcie listy.
+- Stały zestaw: ✅ zrobione, ❌ błąd, ⚠️ ryzyko, 🔍 nie sprawdzone, 💡 wskazówka, 👉 następny krok dla użytkownika.
+
 ## Środowisko
 - Na Windowsie ścieżki, komendy i skrypty piszę pod PowerShell, chyba że projekt mówi inaczej.
 
