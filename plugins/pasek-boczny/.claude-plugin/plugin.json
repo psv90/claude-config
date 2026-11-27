@@ -1,0 +1,18 @@
+{
+  "name": "pasek-boczny",
+  "version": "0.3.1",
+  "description": "Jeden panel w prawym pasku bocznym: pamięć projektu, cache i limity, postęp zadania, agenci, prompty na później i propozycje „Co dalej?”.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "motyw": { "type": "string", "title": "Motyw panelu", "description": "auto: świąteczny od 16 listopada do 14 grudnia, sylwestrowy od 28 grudnia do 1 stycznia, poza tym zwykły.", "options": ["auto", "zwykly", "swieta", "sylwester"], "default": "auto" },
+    "cacheTtl": {
+      "type": "string",
+      "title": "Czas życia cache",
+      "description": "Po ilu minutach bez odpowiedzi modelu cache promptu wygasa.",
+      "options": ["1h", "5m"],
+      "default": "1h"
+    },
+    "projekty": { "type": "string", "title": "Folder z projektami", "description": "Puste: podfolder Projekty folderu, w którym pracujesz.", "default": "" },
+    "pamiec": { "type": "string", "title": "Folder notatek pamięci", "description": "Puste: pamięć Claude'a dla folderu, w którym pracujesz.", "default": "" }
+  }
+}

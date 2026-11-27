@@ -1,0 +1,1 @@
+{ "name": "stretch-zasady", "version": "0.2.0", "description": "Przekazuje Claude'owi zasady pisania cc-stretch przez prompt.submit, bo sekcje z prompt.compose nie docierają do modelu." }
