@@ -2,6 +2,7 @@ import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { TREE, TREE_PAL } from './choinka.js'
 import { makeColors } from './make-colors.js'
+import { BAUBLE, HOHOHO, USER_MESSAGE, withoutMarker } from './ozdoby'
 
 // Zimowa noc: ciemna zieleń świerku, kremowy tekst, czerwień i złoto.
 const { theme, problems } = makeColors({
@@ -540,7 +541,7 @@ const LOOK: ThemeSetArgs = {
   colors: theme,
   backdrop: { scene: 'zimowa-noc', glass: { blur: 18, tint: '#0c1a14', opacity: 0.72 } },
   style: {
-    UserMessage: { color: '#fff7ec', backgroundColor: '#7c1f26', radius: 14, padding: 12, borderColor: '#b8913f', borderWidth: 1 },
+    UserMessage: USER_MESSAGE,
     AssistantMessage: { backgroundColor: '#11231bee', radius: 14, padding: 12 },
     ToolUse: { backgroundColor: '#11231bee', radius: 8, paddingX: 8 },
   },
@@ -573,5 +574,23 @@ export const register: Register = on => {
     }
     const { Svg } = $.ui.resolve(e)
     return <Svg source={SCENE} alt="Pixel art: zimowa noc z zorzą, renifer z saniami, spadające gwiazdy, domek, dzieci na sankach, Mikołaj, elfy, bałwan, choinki i prezenty" />
+  })
+
+  // Złota bombka i plakietka „Ho ho ho!” zamiast znacznika 🟢 na początku odpowiedzi; reszta tekstu rysuje się jak zwykle.
+  on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
+    if (e.surface !== 'desktop') return next(e)
+    const rest = withoutMarker(e.props.text)
+    if (rest === null) return next(e)
+    const { Box, Svg } = $.ui.resolve(e)
+    const body = rest.trim() ? await next({ ...e, props: { ...e.props, text: rest } }) : null
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Svg source={BAUBLE} alt="Złota bombka" width={20} height={22} />
+          <Svg source={HOHOHO} alt="Ho ho ho!" width={76} height={24} />
+        </Box>
+        {body}
+      </Box>
+    )
   })
 }

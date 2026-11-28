@@ -1,6 +1,6 @@
 {
   "name": "pasek-boczny",
-  "version": "0.3.1",
+  "version": "0.4.5",
   "description": "Jeden panel w prawym pasku bocznym: pamięć projektu, cache i limity, postęp zadania, agenci, prompty na później i propozycje „Co dalej?”.",
   "types": "./types/index.d.ts",
   "userConfig": {

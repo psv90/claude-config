@@ -13,6 +13,7 @@ import { laterHooks, laterRow, laterStart, laterTurn } from './later'
 import { coDalejHooks, coDalejRow, coDalejSection, coDalejStart, coDalejSubmit, coDalejTurn } from './co-dalej'
 import { pamiecHooks, pamiecOptions, pamiecRow, pamiecStart, pamiecTool } from './pamiec'
 import { themeOf } from './lib'
+import { CARD, GARLAND_H, SNOWBALL_H, garlandSvg, snowballFightSvg } from './swieta'
 import { PROGRES_SECTION, isWorkingNow, progresHooks, progresRow, progresStart, progresSubmit, progresTool, progresTurn } from './progres'
 
 // Motyw wybrany komendą /pasek-motyw: trzymany w $.store (między sesjami), a w sesji w atomie do rysowania.
@@ -114,10 +115,27 @@ export const register: Register = (on, options) => {
       await agenciRow($, e, ctx).catch(() => null),
       await coDalejRow($, e, ctx).catch(() => null),
     ].filter(r => r !== null)
+    if (ctx.theme !== 'swieta' || e.surface !== 'desktop') {
+      return (
+        // Dwie puste linie między sekcjami (na później, pamięć, cache, postęp, agenci, propozycje).
+        <Box flexDirection="column" paddingX={1} gap={2}>
+          {rows}
+        </Box>
+      )
+    }
+    // Święta w aplikacji: girlanda przybita u góry, sekcje na kartach, bitwa na śnieżki na dole; tło panelu zostaje jego własne.
+    const { Svg } = $.ui.resolve(e)
     return (
-      // Dwie puste linie między sekcjami (na później, pamięć, cache, postęp, agenci, propozycje).
-      <Box flexDirection="column" paddingX={1} gap={2}>
-        {rows}
+      <Box flexDirection="column">
+        <Svg source={garlandSvg()} alt="Girlanda z lampkami" height={GARLAND_H} />
+        <Box flexDirection="column" paddingX={1} gap={1}>
+          {rows.map((row, i) => (
+            <Box key={`karta-${i}`} {...CARD} paddingX={1} flexDirection="column">
+              {row}
+            </Box>
+          ))}
+        </Box>
+        <Svg source={snowballFightSvg()} alt="Dzieci rzucają się śnieżkami" height={SNOWBALL_H} />
       </Box>
     )
   })
