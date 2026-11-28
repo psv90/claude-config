@@ -157,11 +157,13 @@ export function caneSignSvg(count: number, picked: number[], frame: number): str
   }).join('')
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CANE_W}" height="${CANE_H}" viewBox="14 0 ${CANE_W} ${CANE_H}">` +
+    // Całość przesunięta o 6 w prawo: hak laski zakręca w lewo aż do x ≈ 9, a rysunek zaczyna się na x 14.
+    `<g transform="translate(6 0)">` +
     `<path d="M20.75 60 V7 a5 5 0 0 0 -10 0" stroke="${XMAS.snow}" stroke-width="3.6" fill="none" stroke-linecap="round"/>` +
     `<path d="M15.3 3.2 a5 5 0 0 1 3.4 -1.1" stroke="${XMAS.red}" stroke-width="3.6" fill="none"/>` +
     stripes +
     tags +
-    `<ellipse cx="21" cy="60.5" rx="7" ry="1.3" fill="${XMAS.snow}" opacity=".5"/></svg>`
+    `<ellipse cx="21" cy="60.5" rx="7" ry="1.3" fill="${XMAS.snow}" opacity=".5"/></g></svg>`
   )
 }
 

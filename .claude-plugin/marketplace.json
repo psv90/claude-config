@@ -20,7 +20,7 @@
       "name": "pasek-boczny",
       "source": "./plugins/pasek-boczny",
       "description": "Jeden panel w prawym pasku bocznym: pamięć projektu, cache i limity, postęp zadania, agenci, prompty na później i propozycje „Co dalej?”.",
-      "version": "0.4.6"
+      "version": "0.4.7"
     },
     {
       "name": "otworz-plik",
