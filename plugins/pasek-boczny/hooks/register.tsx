@@ -135,7 +135,8 @@ export const register: Register = (on, options) => {
             </Box>
           ))}
         </Box>
-        <Svg source={snowballFightSvg()} alt="Dzieci rzucają się śnieżkami" height={SNOWBALL_H} />
+        {/* isInteractive: rysunek w osobnej ramce, gdzie animacje CSS (lot śnieżki) zawsze działają; jako obrazek stał. */}
+        <Svg source={snowballFightSvg()} alt="Dzieci rzucają się śnieżkami" height={SNOWBALL_H} isInteractive />
       </Box>
     )
   })

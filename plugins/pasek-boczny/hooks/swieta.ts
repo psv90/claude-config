@@ -261,8 +261,9 @@ export function snowballFightSvg(): string {
     `<g class="puffA" fill="#ffffff"><circle cx="14" cy="40" r="1.8"/><circle cx="19" cy="45" r="1.5"/><circle cx="10" cy="46" r="1.3"/><circle cx="16" cy="49" r="1.2"/></g></g>` +
     `<svg x="100%" y="0" width="1" height="${SNOWBALL_H}" overflow="visible"><g transform="translate(-${KID_X} 0)">${kid('#2c6fd1', '#d4213d', '#ffffff', -1, 'kb')}` +
     `<g class="puffB" fill="#ffffff"><circle cx="-14" cy="40" r="1.8"/><circle cx="-19" cy="45" r="1.5"/><circle cx="-10" cy="46" r="1.3"/><circle cx="-16" cy="49" r="1.2"/></g></g></svg>` +
-    `<circle class="ballA" cx="${left}" cy="44" r="3.6" fill="#ffffff" stroke="#d7e3ee" stroke-width=".6" opacity="0"/>` +
-    `<circle class="ballB" cx="0" cy="44" r="3.6" fill="#ffffff" stroke="#d7e3ee" stroke-width=".6" opacity="0"/>` +
+    // Bez animacji (obrazek stoi) jedna śnieżka wisi w połowie lotu, żeby zawsze było ją widać.
+    `<circle class="ballA" cx="50%" cy="12" r="3.6" fill="#ffffff" stroke="#d7e3ee" stroke-width=".6"/>` +
+    `<circle class="ballB" cx="50%" cy="12" r="3.6" fill="#ffffff" stroke="#d7e3ee" stroke-width=".6" opacity="0"/>` +
     `</svg>`
   )
 }

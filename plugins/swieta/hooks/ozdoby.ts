@@ -39,11 +39,10 @@ const SNOW = '#fbf3dc'
 const ICE = '#d9eef9'
 
 // Dymek w siatce 120 × 80 (wariant „Dwie warstwy”: błękitna fala z tyłu, spokojna kremowa zaspa z przodu,
-// sople i prezent), cięty na dziewięć części (góra 20, prawo 25, dół 25, lewo 25) i rysowany w skali 1,6 (`size`).
-// Cięcia w skali dają pełne piksele (32 i 40, także przy powiększeniu ekranu 125% i 150%): przy ułamkowych
-// powtarzany środek dolnej krawędzi zostawiał na samym dole cienki pasek z górnego, czerwonego wiersza kafelka.
-// Rogi rysują się raz: czapki śniegu u góry, zaokrąglone końce zasp i prezent w prawym dolnym rogu. Środek dolnej
-// krawędzi (od x 25 do x 95, oba końce na tej samej wysokości) powtarza się wzdłuż dymka.
+// sople i prezent), cięty na dziewięć części (góra 20, prawo 30, dół 25, lewo 30) i rysowany w skali 1,6 (`size`).
+// Bez `repeat`: środek się rozciąga. Przy powtarzaniu aplikacja zostawiała pod soplami czerwone skrawki kafelków.
+// Szerokie rogi (48 punktów) rysują się raz: czapki śniegu u góry, zaokrąglone końce zasp z soplami i prezent.
+// Środek (od x 30 do x 90) ma gładkie fale i wąskie sople, które przy długich wiadomościach się poszerzają.
 // Aplikacja kładzie pod słowami pasek koloru `backgroundColor` (śnieg jest za jasny dla kremowego tekstu), więc
 // `paddingBottom` sięga ponad najwyższą falę (y 55,5 → (80 − 55,5) × 1,6 ≈ 40, z zapasem 42).
 // Czerwony dymek kończy się na y 64, a zaspa sięga do y 71, więc spod śniegu nic czerwonego nie wystaje.
@@ -64,17 +63,21 @@ function smooth(points: readonly (readonly [number, number])[]): string {
 // Zaspa: zaokrąglony lewy koniec, środek przez punkty `mid`, zaokrąglony prawy koniec, płaski dół na y 71.
 export function drift(mid: readonly (readonly [number, number])[], edge = 59): string {
   return (
-    `M1.5 71C0 67 0 61 3.5 59C7 57 13 ${edge - 1} 18 ${edge}C21 ${edge} 23 ${edge} 25 ${edge}` +
-    smooth([[25, edge], ...mid, [95, edge]]) +
-    `C100 ${edge} 106 ${edge - 1} 111 ${edge - 0.5}C116 ${edge} 120 61 118.5 66C118 68.5 118 70 118 71Z`
+    `M1.5 71C0 67 0 61 3.5 59C7 57 13 ${edge - 1} 18 ${edge}C22 ${edge} 26 ${edge} 30 ${edge}` +
+    smooth([[30, edge], ...mid, [90, edge]]) +
+    `C96 ${edge} 104 ${edge - 1} 111 ${edge - 0.5}C116 ${edge} 120 61 118.5 66C118 68.5 118 70 118 71Z`
   )
 }
 
-const BACK_WAVE = drift([[36, 56], [54, 58.5], [72, 55.5], [90, 57.5]], 57.5)
-const FRONT_DRIFT = drift([[48, 59], [72, 60.5]], 60)
+const BACK_WAVE = drift([[42, 56], [60, 58.5], [76, 56]], 57.5)
+const FRONT_DRIFT = drift([[50, 59], [70, 60.5]], 60)
+// Sople w rogach (rysują się raz) i węższe w środku (rozciągają się z dymkiem).
 const ICICLES = [
-  [7, 7], [15, 4], [26, 8], [34, 5], [42, 9], [50, 4], [58, 7], [66, 5], [74, 9], [82, 4], [90, 6], [99, 8], [107, 4], [113, 6],
-].map(([x, len]) => `M${x} 71l2 ${len} 2-${len}Z`).join('')
+  ...[[4, 7], [10, 4], [16, 8], [23, 5]].map(([x, len]) => `M${x} 71l2 ${len} 2-${len}Z`),
+  // środek: gęsto i wąsko, bo przy długich wiadomościach rozciąga się nawet pięciokrotnie
+  ...[6, 8, 4, 9, 5, 7, 4, 8, 6, 9, 4, 7, 5, 8, 4, 6, 9, 5].map((len, i) => `M${31.5 + i * 3.25} 71l.55 ${len} .55-${len}Z`),
+  ...[[93, 6], [99, 8], [106, 4], [113, 7]].map(([x, len]) => `M${x} 71l2 ${len} 2-${len}Z`),
+].join('')
 const SCALE = 1.6
 export const USER_MESSAGE: ThemeMessageRule = {
   color: '#fff7ec',
@@ -87,8 +90,7 @@ export const USER_MESSAGE: ThemeMessageRule = {
     vector: {
       viewBox: [120, 80],
       size: [120 * SCALE, 80 * SCALE],
-      slice: [20, 25, 25, 25],
-      repeat: true,
+      slice: [20, 30, 25, 30],
       paths: [
         { d: BODY, color: RED },
         { d: BODY, strokeWidth: 1, color: GOLD },
